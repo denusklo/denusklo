@@ -7,6 +7,10 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
+# Lets the job re-enable this workflow, which resets the 60-day inactivity timer.
+permissions:
+  actions: write
+
 jobs:
   redeploy:
     runs-on: ubuntu-latest
@@ -20,3 +24,10 @@ jobs:
             exit 0
           fi
           curl -fsS -X POST "$HOOK"
+
+      # GitHub disables scheduled workflows after 60 days without repository activity.
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/refresh-contributions.yml/enable"
